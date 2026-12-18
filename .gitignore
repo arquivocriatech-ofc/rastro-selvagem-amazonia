@@ -1,0 +1,23 @@
+# Importações e dados locais da Godot
+.godot/
+.import/
+export_credentials.cfg
+*.pck
+*.cfg
+*.log
+*.tmp
+*.bak
+*.exe
+*.zip
+*.bundle
+.env
+.env.*
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+/Ferramentas/*
+!/Ferramentas/recursos.ps1
+/validacao-local/
+/build/
+/dist/
