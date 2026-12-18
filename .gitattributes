@@ -12,3 +12,5 @@
 *.jpg binary
 *.bin binary
 *.ogg binary
+*.glb binary
+*.hdr binary

@@ -113,14 +113,13 @@ func lighting():
  we.environment=env
  env.background_mode=Environment.BG_SKY
  env.sky=Sky.new()
- var sky=ProceduralSkyMaterial.new()
- sky.sky_top_color=Color("5792bc")
- sky.sky_horizon_color=Color("bad2db")
- sky.ground_horizon_color=Color("748c80")
- sky.ground_bottom_color=Color("465043")
+ var sky=PanoramaSkyMaterial.new()
+ sky.panorama=load("res://arte/floresta.hdr")
+ sky.energy_multiplier=.54
  env.sky.sky_material=sky
+ env.sky_rotation=Vector3(0,.92,0)
  env.ambient_light_source=Environment.AMBIENT_SOURCE_SKY
- env.ambient_light_energy=.64
+ env.ambient_light_energy=.49
  env.tonemap_mode=Environment.TONE_MAPPER_ACES
  env.tonemap_exposure=1.05
  env.ssao_enabled=true
@@ -133,7 +132,7 @@ func lighting():
  env.fog_light_color=Color("729586")
  env.fog_sun_scatter=.055
  env.volumetric_fog_enabled=true
- env.volumetric_fog_density=.0026
+ env.volumetric_fog_density=.0036
  env.volumetric_fog_length=65
  env.volumetric_fog_albedo=Color("bfc5ad")
  env.volumetric_fog_anisotropy=.35
@@ -145,7 +144,7 @@ func lighting():
  sun.shadow_enabled=true
  sun.directional_shadow_max_distance=78
  sun.light_angular_distance=.55
- sun.light_volumetric_fog_energy=.55
+ sun.light_volumetric_fog_energy=.84
 
 func terrain():
  var s=SurfaceTool.new()

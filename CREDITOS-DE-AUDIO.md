@@ -2,7 +2,7 @@
 
 ## Gravações de campo
 
-- **mata.ogg** — [Toucans singing in the Amazonian Rainforest (Brazil)](https://commons.wikimedia.org/wiki/File:404114_felix-blume_toucans-singing-in-the-amazonian-rainforest-brazil.ogg), Félix Blume, 2017, [Freesound 404114](https://freesound.org/people/felix.blume/sounds/404114/). Arquivo Ogg integral, com volume ajustado na reprodução. [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+- **mata.ogg** — [Toucans singing in the Amazonian Rainforest (Brazil)](https://commons.wikimedia.org/wiki/File:404114_felix-blume_toucans-singing-in-the-amazonian-rainforest-brazil.ogg), Félix Blume, 2017, [Freesound 404114](https://freesound.org/people/felix.blume/sounds/404114/). Fonte integral preservada. A versão 0.3 usa uma faixa ambiente filtrada (insetos.ogg) e cinco recortes em mono (tucano6, 87, 139, 247 e 281.ogg), reproduzidos com variações de tom e posição. [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 - **capivara1.ogg, capivara2.ogg, capivara3.ogg** — [Capivara nadando e vocalizando](https://commons.wikimedia.org/wiki/File:Capivara_nadando_e_vocalizando.ogv), Sávio Freire Bruno, 2009. Trechos extraídos aos 6,92, 16,5 e 23,17 segundos, com filtro de graves, entrada e saída graduais e conversão mono para Ogg Vorbis. Os três trechos são disponibilizados sob [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), a mesma licença do original.
 
 ## Passos

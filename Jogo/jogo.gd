@@ -42,21 +42,90 @@ var anatomy=false
 var lite=false
 const Report=preload("res://registro.gd")
 
+var atlas
+var wildlife
+var tablet
+var jump_height=0.
+var vertical=0.
+var recovery=0.
+var sway=0.
+var smoke=[]
+var sensitivity=1.
+var open_amount=0.
+var game_volume=.85
+var resting=false
+
+func jump():
+ if swim or jump_height>0 or vertical>0 or stamina<12 or mode!="":return
+ vertical=5.1
+ stamina-=12.
+ low=false
+
+func puff():
+ var origin=gun.to_global(Vector3(0,0,-.941))
+ if aim:origin=cam.to_global(Vector3(0,-.07,-1.2))
+ for i in 7:
+  var vapor=mat("e4e2ce")
+  vapor.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+  vapor.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+  vapor.albedo_color.a=.11
+  var obj=orb(self,origin,Vector3.ONE*.018,vapor)
+  obj.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  obj.layers=2
+  smoke.append({"obj":obj,"life":.38+randf()*.27,"vel":-cam.global_basis.z*randf_range(.25,1.)+Vector3(randf_range(-.17,.18),randf_range(.08,.41),0)})
+
+func recoil(dt):
+ var prev=recovery
+ var old=sway
+ recovery=move_toward(recovery,0.,dt*.134)
+ sway=move_toward(sway,0.,dt*.035)
+ cam.rotation.x=clampf(cam.rotation.x+recovery-prev,-1.45,1.45)
+ cam.rotation.y+=sway-old
+ for s in smoke.duplicate():
+  s.life-=dt
+  s.obj.position+=s.vel*dt
+  s.obj.scale+=Vector3.ONE*.31*dt
+  s.obj.material_override.albedo_color.a=maxf(0.,s.life*.13)
+  if s.life<=0:
+   s.obj.queue_free()
+   smoke.erase(s)
+
+func toggle_quality():
+ lite=not lite
+ set_quality()
+ inform("Qualidade leve" if lite else "Qualidade alta")
+ save_progress()
+func full():
+ var win=get_window()
+ win.mode=Window.MODE_FULLSCREEN if win.mode!=Window.MODE_FULLSCREEN else Window.MODE_WINDOWED
+
+func effect_audio():
+ AudioServer.set_bus_volume_db(0,linear_to_db(maxf(.001,game_volume)))
+ if not fx.birds:fx.bird.stop()
+
 func _ready():
+ atlas=preload("res://atlas.gd").new(self)
+ wildlife=preload("res://fauna.gd").new(self)
  test=OS.get_cmdline_user_args().has("teste")
  hud=load("res://hud.gd").new()
  hud.game=self
  add_child(hud)
  models=preload("res://modelos.gd").new(self)
  await progress(5,"Lendo a mochila")
+ fx=load("res://sons.gd").new()
+ add_child(fx)
  if not test:load_progress()
+ effect_audio()
  await build()
  set_quality()
  await progress(82,"Preparando os sons da mata")
- fx=load("res://sons.gd").new()
- add_child(fx)
+ atlas.build()
+ tablet=preload("res://tablet.gd").new()
+ tablet.game=self
+ add_child(tablet)
  await progress(89,"Povoando as margens")
  fauna()
+ wildlife.populate()
  add_child(cam)
  cam.near=.024
  cam.far=180
@@ -64,6 +133,7 @@ func _ready():
  cam.position=Vector3(0,2.17,6.9)
  cam.rotation.x=-.126
  cam.add_child(gun)
+ tablet.make_grip()
  gun.rotation.y=.34
  var bounce=OmniLight3D.new()
  cam.add_child(bounce)
@@ -80,6 +150,7 @@ func _ready():
  reflect_water(cam,true)
  await progress(100,"Acampamento Central")
  loading=false
+ atlas.tick(0.)
  if test:capture()
  else:
   Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
@@ -113,23 +184,34 @@ func show_item(r):
  if display:display.free()
  display=Node3D.new()
  preview.add_child(display)
+ viewer.size=1.29
  if r.is_empty():
   models.rifle(display,false)
   display.position=Vector3(.295,.48,0)
   display.rotation=Vector3(.08,PI*.5,-.08)
  else:
-  var limbs=models.capy(display,r.tone,false)
+  var limbs=[]
+  if r.species=="Capivara":limbs=models.capy(display,r.tone,false)
+  else:wildlife.model(display,r.species,false)
   if r.get("leg",-1)>=0:limbs[r.leg].rotation.x=r.pose
+  viewer.size=2.93 if r.species=="Jacaré-açu" else (1.98 if r.species=="Veado-mateiro" else 1.29)
   Report.mark(self,display,r)
   display.rotation_order=EULER_ORDER_XYZ
   display.rotation.y=-atan2(r.normal.x,r.normal.z)
   display.rotation.x=asin(clampf(r.normal.y,-1,1))*.3
+  if r.species=="Jacaré-açu":
+   display.rotation.y=signf(display.rotation.y+.001)*1.24
+   display.rotation.x=.38
   if anatomy:
    display.rotation.y+=.86
-   display.position=Vector3.UP*.42-display.basis*Vector3(0,.42,0)
+   display.position=Vector3.UP*.43-display.basis*center_item()
    show_organs(r)
-  display.position=Vector3.UP*.42-display.basis*Vector3(0,.42,0)
+  display.position=Vector3.UP*.43-display.basis*center_item()
  preview.render_target_update_mode=SubViewport.UPDATE_ALWAYS
+
+func center_item():
+ var r=pending.record if mode=="collect" else journal[selected]
+ return Vector3(0,0.,.24) if r.species=="Jacaré-açu" else Vector3.UP*(.68 if r.species=="Veado-mateiro" else .42)
 
 func show_organs(r):
  var ghost=mat("6ca69e")
@@ -139,7 +221,7 @@ func show_organs(r):
   if piece.mesh is ArrayMesh and piece.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]==null:
    piece.hide()
   else:piece.material_override=ghost
- for vol in Report.VOLUMES:
+ for vol in Report.volumes(r.species):
   var hit=r.organs.contains(vol[0])
   var paint=mat("ef9033" if hit else "557b76")
   paint.emission_enabled=true
@@ -193,15 +275,16 @@ func confirm_collect():
  inform("+ R$ %d      + %d XP       Nível %d" % [r.value,r.xp,level()],4.)
 
 func take_image(file):
- for i in 5:await get_tree().process_frame
+ if mode!="":open_amount=1.
+ for i in 8:await get_tree().process_frame
  await RenderingServer.frame_post_draw
  get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://../"+file+".png"))
 func capture():
  for i in 85:await get_tree().process_frame
- await take_image("acampamento-02")
+ await take_image("acampamento-03")
  print("Primitivas: ",Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)," FPS: ",Engine.get_frames_per_second())
- await checks()
- get_tree().quit()
+ var ok=await checks()
+ get_tree().quit(0 if ok else 1)
 
 func inform(s,t=2.6):
  message=s
@@ -213,6 +296,12 @@ func load_progress():
  if not FileAccess.file_exists(save_file()):return
  var cfg=ConfigFile.new()
  if cfg.load(save_file())==OK:
+  atlas.opened=cfg.get_value("jogo","areas",[0])
+  atlas.visited=cfg.get_value("jogo","trilha",{})
+  sensitivity=cfg.get_value("jogo","sens",1.)
+  game_volume=cfg.get_value("jogo","volume",.85)
+  wildlife.enabled=cfg.get_value("jogo","pistas",true)
+  fx.birds=cfg.get_value("jogo","aves",true)
   cash=cfg.get_value("jogo","saldo",0)
   xp=cfg.get_value("jogo","xp",0)
   coat=cfg.get_value("jogo","casaco",false)
@@ -226,7 +315,7 @@ func load_progress():
   ammo=cfg.get_value("jogo","carga",5)
 func save_progress():
  var cfg=ConfigFile.new()
- var data={"leve":lite,"historico":journal,"guardada":holstered,"saldo":cash,"xp":xp,"casaco":coat,"botas":boots,"camuflado":equipped,"silencioso":quiet,"reserva":reserve,"carga":ammo}
+ var data={"areas":atlas.opened,"trilha":atlas.visited,"sens":sensitivity,"volume":game_volume,"pistas":wildlife.enabled,"aves":fx.birds,"leve":lite,"historico":journal,"guardada":holstered,"saldo":cash,"xp":xp,"casaco":coat,"botas":boots,"camuflado":equipped,"silencioso":quiet,"reserva":reserve,"carga":ammo}
  for k in data:cfg.set_value("jogo",k,data[k])
  if cfg.save(save_file())!=OK:
   inform("Não foi possível salvar o progresso.")
@@ -254,7 +343,23 @@ func shop(n):
  inform("Equipamento atualizado")
  save_progress()
 func panel(name_):
+ if mode=="" and name_!="":open_amount=0.
+ if name_=="collect" and (pending.is_empty() or not herd.has(pending) or pending.node.position.distance_to(cam.position)>=3.):return
+ if name_=="history" and journal.is_empty():
+  inform("Nenhuma coleta registrada")
+  return
  mode=name_
+ if mode=="map":
+  tablet.selected=atlas.locate(atlas.pos())
+  atlas.focus=atlas.pos() if atlas.zoom>1. else Vector2.ZERO
+  atlas.update_map()
+ if mode!="":
+  gun.hide()
+  cam.fov=69
+  if not pending.is_empty() and pending.node.position.distance_to(cam.position)>3.:pending={}
+ else:
+  save_progress()
+  open_amount=0.
  anatomy=false
  if mode=="bag":show_item({})
  elif mode=="collect":show_item(pending.record)
@@ -277,18 +382,23 @@ func set_quality():
 
 func _input(e):
  if loading or test:return
+ if mode!="" and (e is InputEventMouseButton or e is InputEventMouseMotion):
+  tablet.handle(e)
+  return
  if e is InputEventKey and e.pressed and not e.echo:
   var k=e.physical_keycode
   if k==KEY_X and mode in ["collect","history"]:
    anatomy=not anatomy
    show_item(pending.record if mode=="collect" else journal[selected])
    return
-  if k==KEY_TAB and mode in ["","bag","history"]:
-   panel("bag" if mode=="" else "")
+  if k==KEY_SPACE and mode=="":jump()
+  if k==KEY_TAB:
+   panel("bag" if not mode in ["bag","history"] else "")
    return
   if mode=="collect" and k in [KEY_E,KEY_ENTER]:
    confirm_collect()
    return
+  if mode=="pause" and k==KEY_H:manage(k)
   if mode=="bag" and k in [KEY_1,KEY_2,KEY_3,KEY_R,KEY_H]:
    manage(k)
    return
@@ -301,15 +411,9 @@ func _input(e):
     show_item(journal[selected])
   match e.physical_keycode:
    KEY_ESCAPE,KEY_F1:panel("pause" if mode=="" else "")
-   KEY_M:panel("map" if mode=="" else "")
-   KEY_F6:
-    lite=not lite
-    set_quality()
-    inform("Qualidade leve" if lite else "Qualidade alta")
-    save_progress()
-   KEY_F11:
-    var win=get_window()
-    win.mode=Window.MODE_FULLSCREEN if win.mode!=Window.MODE_FULLSCREEN else Window.MODE_WINDOWED
+   KEY_M:panel("map" if mode!="map" else "")
+   KEY_F6:toggle_quality()
+   KEY_F11:full()
    KEY_E:
     if mode=="shop":panel("")
     elif mode=="":interact()
@@ -319,17 +423,16 @@ func _input(e):
      aim=false
      fx.play_fx("load")
    KEY_1,KEY_2,KEY_3:
-    if mode=="shop":shop(e.physical_keycode-KEY_1+1)
+    if mode=="shop" and near_shop():shop(e.physical_keycode-KEY_1+1)
    KEY_Q:
-    if mode=="pause":get_tree().quit()
-   KEY_HOME:
     if mode=="pause":
-     cam.position=Vector3(0,2.17,6.9)
-     cam.rotation=Vector3(-.126,0,0)
-     panel("")
+     save_progress()
+     get_tree().quit()
+   KEY_HOME:
+    if mode=="pause":atlas.travel(0)
  if mode!="":return
  if e is InputEventMouseMotion:
-  var sens=.00072 if aim else .0023
+  var sens=(.00072 if aim else .0023)*sensitivity
   cam.rotation.y-=e.relative.x*sens
   cam.rotation.x=clampf(cam.rotation.x-e.relative.y*sens,-1.45,1.45)
  if e is InputEventMouseButton:
@@ -337,6 +440,7 @@ func _input(e):
   if e.button_index==MOUSE_BUTTON_LEFT and e.pressed:fire()
 
 func _notification(what):
+ if what==NOTIFICATION_WM_CLOSE_REQUEST and not loading and not test:save_progress()
  if what==NOTIFICATION_APPLICATION_FOCUS_OUT and not test and is_node_ready() and not loading:panel("pause")
 
 func fire():
@@ -351,10 +455,14 @@ func fire():
  var dir=-cam.global_basis.z
  var ray=PhysicsRayQueryParameters3D.create(cam.position,cam.position+dir*125)
  var hit=get_world_3d().direct_space_state.intersect_ray(ray)
+ puff()
+ recovery=.054 if aim else .079
+ sway=randf_range(-.012,.012)
+ cam.rotation.x=minf(1.45,cam.rotation.x+recovery)
+ cam.rotation.y+=sway
  for a in herd:
   if a.down:continue
   if hit and a.node.is_ancestor_of(hit.collider):
-   a.down=true
    a.record=Report.entry(a,hit,dir,cam.position)
    a.record.leg=-1
    for j in a.legs.size():
@@ -363,13 +471,14 @@ func fire():
      a.record.pose=a.legs[j].rotation.x
      a.record.zone="Pata dianteira" if j%2==0 else "Pata traseira"
    Report.mark(self,a.node,a.record)
-   a.fall=0.
-   inform("Aproxime-se e pressione E para coletar")
-  elif a.node.position.distance_to(cam.position)<80:a.alert=8.
+   wildlife.impact(a)
+  elif a.node.position.distance_to(cam.position)<55:wildlife.flee(a)
 
+func near_shop():
+ return Vector2(cam.position.x+4.35,cam.position.z+2.6).length()<5.3
 func prompt():
  for a in herd:
-  if a.down and a.node.position.distance_to(cam.position)<3.:return "E   Examinar capivara"
+  if a.down and a.node.position.distance_to(cam.position)<3.:return "E   Examinar "+a.species.to_lower()
  if Vector2(cam.position.x+4.35,cam.position.z+2.6).length()<5.3:return "E   Loja do acampamento"
  return ""
 func interact():
@@ -394,57 +503,15 @@ func fauna():
   herd.append({"node":n,"legs":legs,"down":false,"alert":0.,"turn":rng.randf_range(3.,8.),"stride":0.,"walk":false,
    "weight":mass,"age":"Jovem" if mass<42 else "Adulto","sex":"Macho" if rng.randf()<.5 else "Fêmea",
    "tone":tone,"fur":["Castanha","Escura","Dourada"][shade],"voice":rng.randf_range(5.,23.)})
-func animals(dt):
- for a in herd:
-  var n=a.node
-  if a.down:
-   if a.fall<1.:
-    a.fall=minf(1.,a.fall+dt*1.8)
-    var side=signf(a.record.point.x+.0001)
-    n.rotation.z=-side*smoothstep(.08,.94,a.fall)*1.54
-    n.position.y=land(n.position.x,n.position.z)+n.scale.y*(.238*a.fall-.102*sin(a.fall*PI))
-    for j in a.legs.size():
-     if j!=a.record.leg:a.legs[j].rotation.x=lerpf(a.legs[j].rotation.x,.6,dt*9)
-   continue
-  var delta_p=cam.position-n.position
-  var dist=delta_p.length()
-  a.voice-=dt
-  if a.voice<=0 and dist<38:
-   fx.call_animal(n)
-   a.voice=rng.randf_range(21.,44.)
-  var noise=(17 if sprint else (3 if low else 8))*(.56 if quiet else 1.)
-  var sight=(15 if not low else 7)*(.55 if equipped else 1.)
-  var seen=dist<sight and delta_p.normalized().dot(-n.basis.z)>.12
-  if seen:
-   var ray=PhysicsRayQueryParameters3D.create(n.position+Vector3.UP*.97,cam.position)
-   seen=get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
-  if seen or (moving and dist<noise) or dist<2.35:
-   if a.alert<=0:
-    n.rotation.y=atan2(delta_p.x,delta_p.z)
-    if a.voice>4.:fx.call_animal(n)
-    a.voice=25.
-   a.alert=4.
-  a.alert-=dt
-  a.turn-=dt
-  if a.turn<0:
-   a.turn=rng.randf_range(2.,5.)
-   a.walk=not a.walk
-   if a.alert<=0:n.rotation.y+=rng.randf_range(-1.,1.)
-  var speed=4.3 if a.alert>0 else (.52 if a.walk else 0.)
-  var p=n.position-n.basis.z*speed*dt
-  if blocked(p.x,p.z) or land(p.x,p.z)<.09:
-   n.rotation.y+=1.2
-  else:
-   n.position=Vector3(p.x,land(p.x,p.z),p.z)
-  a.stride+=dt*speed*4.
-  for i in 4:a.legs[i].rotation.x=sin(a.stride)*.44*(1 if i in [1,2] else -1) if speed>0 else 0.
-
 func _process(dt):
  if loading:return
  hud.queue_redraw()
+ if mode!="":open_amount=minf(1.,open_amount+dt*3.45)
+ tablet.grip()
+ tablet.queue_redraw()
  if not test and mode in ["collect","history"] and (Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_D)):
   display.rotation.y+=(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)))*dt*2.
-  display.position=Vector3.UP*.42-display.basis*Vector3(0,.42,0)
+  display.position=Vector3.UP*.43-display.basis*center_item()
  message_left-=dt
  if mode!="":return
  dt=minf(dt,.06)
@@ -460,15 +527,18 @@ func _process(dt):
    reserve-=take
    save_progress()
  kick=maxf(0.,kick-dt*.21)
+ recoil(dt)
  move_player(dt)
- animals(dt)
+ atlas.tick(dt)
+ wildlife.tick(dt)
+ fx.soundscape(dt)
  reflect_water(cam)
 func key(k):
  return float(Input.is_physical_key_pressed(k)) if not test else 0.
 func move_player(dt):
  var axis=Vector3(key(KEY_D)-key(KEY_A),0,key(KEY_S)-key(KEY_W)).normalized()
  moving=axis.length()>0
- low=key(KEY_CTRL)>0 and not swim
+ low=key(KEY_CTRL)>0 and not swim and jump_height<=0
  sprint=moving and not low and not aim and key(KEY_SHIFT)>0 and stamina>1
  stamina=clampf(stamina+dt*(-15 if sprint else (-3 if swim and moving else 11)),0,100)
  var speed=(2. if stamina>0 else 1.) if swim else (5.7 if sprint else (1.38 if low or aim else 3.2))
@@ -478,9 +548,18 @@ func move_player(dt):
  if not blocked(p.x,p.z+step.z):p.z+=step.z
  var ground=floor_at(p.x,p.z)
  swim=ground< -1.13
- if swim:aim=false
+ if swim:
+  aim=false
+  jump_height=0.
+  vertical=0.
+ elif vertical!=0 or jump_height>0:
+  vertical-=dt*14.
+  jump_height=maxf(0.,jump_height+vertical*dt)
+  if jump_height<=0.:
+   vertical=0.
+   fx.walk("wood" if dock(p.x,p.z) else "dirt",false,true)
  var before=phase
- phase+=step.length()*2.45
+ if jump_height==0:phase+=step.length()*2.45
  if int(before/PI)!=int(phase/PI):
   var surface="grass" if absf(p.x+sin(p.z*.24)*1.8+1)>2.6 else "dirt"
   if shore(p.x,p.z)<2.:surface="sand"
@@ -489,16 +568,16 @@ func move_player(dt):
   fx.walk(surface,quiet or low,sprint)
  var lift=.065 if swim else (.034 if sprint else .018)
  var eye=maxf(.36,ground+(1.03 if low else 1.63))
- p.y=lerpf(p.y,eye+lift*sin(phase)+.009*sin(clock*1.6),minf(1,dt*12))
+ p.y=lerpf(p.y,eye+jump_height+lift*sin(phase)+.009*sin(clock*1.6),minf(1,dt*12))
  cam.position=p
  cam.fov=lerpf(cam.fov,23. if aim else 69.,minf(1,dt*16))
  gun.visible=not holstered and not swim and not aim
- gun.rotation.x=-.112+kick-.61*sin(maxf(reloading,0.)*PI/1.6)
- gun.position=Vector3(.187+.006*cos(phase),-.217+.005*sin(phase),-.392+kick*.42)
+ gun.rotation.x=-.112+kick*1.65-.61*sin(maxf(reloading,0.)*PI/1.6)
+ gun.position=Vector3(.187+.006*cos(phase),-.217+.005*sin(phase),-.392+kick*.54)
 
 func checks():
  assert(floor_at(16.,0.)< -1.13 and floor_at(7.,-3.)>.5)
- assert(herd.size()==8)
+ assert(herd.size()==17)
  for terrain in ["dirt","wood","grass","sand","water"]:
   for clip in fx.samples[terrain]:assert(clip.get_length()>.03)
   fx.walk(terrain,false,false)
@@ -514,7 +593,7 @@ func checks():
  cam.look_at(Vector3(12.,.23,-8.))
  move_player(.02)
  assert(not swim and gun.visible)
- await take_image("rio-02")
+ await take_image("rio-03")
  var a=herd[0]
  a.node.position=Vector3(0,.54,-5)
  a.node.rotation.y=PI*.5
@@ -533,10 +612,10 @@ func checks():
  assert(mode=="collect" and cash==0 and not a.record.organs.is_empty())
  panel("")
  interact()
- await take_image("coleta-02")
+ await take_image("coleta-03")
  anatomy=true
  show_item(a.record)
- await take_image("trajetoria-02")
+ await take_image("trajetoria-03")
  confirm_collect()
  confirm_collect()
  assert(cash>=400 and xp==100 and journal.size()==1)
@@ -550,7 +629,7 @@ func checks():
  manage(KEY_1)
  assert(holstered)
  manage(KEY_1)
- await take_image("mochila-02")
+ await take_image("mochila-03")
  manage(KEY_H)
  assert(mode=="history")
  lite=true
@@ -558,13 +637,116 @@ func checks():
  assert(not env.ssao_enabled)
  lite=false
  set_quality()
- for page in ["shop","map","pause"]:
+ for page in ["shop","map","settings","pause"]:
   panel(page)
-  await get_tree().process_frame
+  await take_image(page+"-03")
  equipped=false
  journal=[]
  load_progress()
  assert(quiet and equipped and ammo==4 and xp==400 and journal.size()==1)
- print("TESTES OK")
+ var passed=await test_new()
+ if passed:print("TESTES OK")
  for p in fx.players:p.stop()
- await get_tree().create_timer(.18).timeout
+ for p in find_children("*","AudioStreamPlayer3D",true,false):p.stop()
+ await get_tree().create_timer(.4).timeout
+ return passed
+func test_new():
+ panel("")
+ jump()
+ move_player(.06)
+ assert(jump_height>.1)
+ for i in 16:move_player(.05)
+ assert(jump_height==0.)
+ fx.delay=0.
+ fx.soundscape(.05)
+ assert(fx.bird.playing)
+ var tree=fx.bird.position
+ var original=cam.position
+ atlas.travel(2)
+ assert(cam.position==original and atlas.target==atlas.sites[2])
+ cam.position=Vector3(atlas.target.x,3.,atlas.target.y)
+ atlas.tick(.02)
+ assert(atlas.opened.has(2) and atlas.explored(2)==100)
+ assert(fx.bird.position==tree)
+ atlas.travel(0)
+ assert(atlas.pos()==atlas.sites[0])
+ atlas.travel(2)
+ assert(atlas.pos()==atlas.sites[2])
+ atlas.opened=[0]
+ load_progress()
+ assert(atlas.opened.has(2))
+ atlas.travel(0)
+ panel("map")
+ await take_image("exploracao-03")
+ tablet.act("zoom+")
+ assert(atlas.zoom>1.)
+ assert(tablet.from_map(tablet.map_pos(Vector2(-6,14))).distance_to(Vector2(-6,14))<.01)
+ panel("")
+ var deer=herd[7]
+ var cay=herd[-1]
+ assert(deer.species=="Veado-mateiro" and cay.species=="Jacaré-açu")
+ for critter in [deer,cay]:
+  var water=critter==cay
+  critter.node.position=Vector3(12,-.144,-9) if water else Vector3(0,.54,-5)
+  critter.alert=0.
+  critter.heading=1.36
+  critter.node.rotation.y=1.36
+  critter.walk=false
+  critter.turn=20.
+  cam.position=Vector3(10.8,2.22,-3.) if water else Vector3(0,2.17,.8)
+  cam.look_at(critter.node.position+Vector3.UP*(.2 if water else .71))
+  aim=water
+  if water:cam.fov=23.
+  mode=""
+  for i in 12:await get_tree().process_frame
+  cam.look_at(critter.node.position+Vector3.UP*(.09 if water else .71))
+  await take_image("jacare-03" if water else "veado-03")
+  critter.record=Report.entry(critter,{"position":critter.node.to_global(Vector3(.16,.11,.13)),"normal":critter.node.basis.x.normalized()},Vector3.DOWN,cam.position)
+  critter.record.leg=-1
+  wildlife.impact(critter)
+  assert(not critter.down and critter.wound>0)
+  var start=critter.node.position
+  for j in 172:wildlife.tick(.05)
+  assert(critter.down and critter.node.position.distance_to(start)>1. and wildlife.markers.size()>2)
+  cam.position=critter.node.position+Vector3(0,1.3,.5)
+  pending=critter
+  panel("collect")
+  await take_image("ficha-jacare-03" if water else "ficha-veado-03")
+  panel("")
+ panel("pause")
+ var sample=herd[1]
+ sample.node.position=Vector3(0,.54,-5)
+ sample.node.rotation=Vector3(0,PI*.5,0)
+ sample.walk=false
+ sample.alert=0
+ sample.heading=PI*.5
+ sample.turn=6.
+ cam.position=Vector3(0,2.17,-1)
+ aim=false
+ cam.fov=69.
+ kick=0.
+ move_player(.02)
+ assert(not swim and not holstered)
+ await get_tree().physics_frame
+ await get_tree().physics_frame
+ panel("")
+ cam.look_at(sample.node.to_global(Vector3(0,.44,.34)))
+ var pitch=cam.rotation.x
+ fire()
+ assert(cam.rotation.x>pitch and not smoke.is_empty(), "Recuo ou fumaça ausentes")
+ assert(sample.wound>0., "Sem fuga após impacto")
+ for j in 55:
+  wildlife.tick(.04)
+  recoil(.04)
+ assert(sample.wound>0. and smoke.is_empty())
+ cam.look_at(Vector3(0,.55,-5))
+ await take_image("rastros-03")
+ var test_cay=herd[-2]
+ test_cay.node.position=Vector3(13,-.14,-10)
+ test_cay.near=true
+ test_cay.lunge=1.
+ cam.position=Vector3(13.,.38,-9.1)
+ wildlife.tick(.02)
+ assert(wildlife.health==68.)
+ print("MAPA, SALTO, ÁUDIO ESPACIAL, FAUNA E RASTROS OK")
+ return true

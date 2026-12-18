@@ -1,0 +1,39 @@
+RASTRO SELVAGEM — AMAZÔNIA   |   v0.3.0   |   Windows x64
+Projeto original e desenvolvimento principal de Emanuel Leonardo Vale Silva
+
+COMO INICIAR
+
+1. Clique com o botão direito no ZIP e escolha “Extrair Tudo…”.
+2. Abra a pasta extraída.
+3. Dê dois cliques em RastroSelvagem.exe.
+
+Mantenha RastroSelvagem.pck na mesma pasta do executável. Ele contém os dados do jogo.
+Você pode jogar offline. Não é necessário instalar o editor da Godot.
+Esta versão de testes requer Windows de 64 bits e uma GPU com suporte a Vulkan.
+
+PRIMEIROS PASSOS
+
+W A S D e mouse     Andar e olhar
+Shift / Ctrl        Correr / agachar
+Espaço              Pular
+Botão direito       Segurar para mirar
+Botão esquerdo      Disparar
+R                   Recarregar
+E                   Interagir, examinar e confirmar a coleta
+Esc ou F1           Abrir ou fechar o tablet
+Tab                 Mochila
+M                   Mapa e viagem rápida para acampamentos descobertos
+F6 / F11            Alternar qualidade gráfica / tela cheia
+Esc e depois Q      Sair a partir da tela inicial do tablet
+
+O progresso é salvo automaticamente no perfil do Windows. Consulte LEIA-ME.md
+para mais detalhes. Os arquivos .md podem ser lidos no Bloco de Notas.
+
+Se o jogo não encontrar os dados, extraia novamente o ZIP completo.
+Para reportar um problema, informe a versão, a placa de vídeo e o que aconteceu.
+https://github.com/arquivocriatech-ofc/rastro-selvagem-amazonia/issues
+
+Projeto e atualizações
+https://github.com/arquivocriatech-ofc/rastro-selvagem-amazonia
+
+Os termos de uso, créditos e licenças de terceiros ficam na pasta Creditos.

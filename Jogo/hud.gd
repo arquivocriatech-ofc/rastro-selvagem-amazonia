@@ -21,43 +21,15 @@ func _draw():
  if g.loading:
   loading_screen(v)
   return
- if g.mode in ["bag","history","collect"]:
-  inspect(x,y)
-  return
- if g.mode=="map":
-  draw_rect(Rect2(Vector2.ZERO,v),shade)
-  var size2=Vector2(map.get_size())*minf(v.x/map.get_width(),v.y/map.get_height())
-  draw_texture_rect(map,Rect2((v-size2)*.5,size2),false)
-  draw_rect(Rect2(0,v.y-64,v.x,64),Color("121b14"))
-  txt(x,v.y-23,"MAPA CONCEITUAL    •    Posição ilustrativa     /     M   Voltar",20,white,true)
-  return
- if g.mode!="":
-  draw_rect(Rect2(Vector2.ZERO,v),Color(0,0,0,.46))
-  draw_rect(Rect2(x-430,y-295,860,590),shade)
-  draw_rect(Rect2(x-430,y-295,5,590),gold)
-  var l=x-377
-  txt(l,y-229,"RASTRO SELVAGEM     /     ACAMPAMENTO CENTRAL",17,gold)
-  if g.mode=="shop":
-   txt(l,y-158,"Loja",44)
-   txt(x+82,y-158,"Nível %d     •     R$ %d" % [g.level(),g.cash],24,gold)
-   var status1=("Equipadas" if g.quiet else "Equipar") if g.boots else "Nv. 2    R$ 400"
-   var status2=("Equipada" if g.equipped else "Equipar") if g.coat else "Nv. 5    R$ 1.200"
-   var i=0
-   for row in [["1    Munição .22","Repor reserva até 25 unidades","Grátis"],["2    Botas de trilha","Menos ruído ao caminhar",status1],["3    Camo da Mata","Menor chance de ser visto",status2]]:
-    var py=y-82+i*100
-    line(Vector2(l,py-39),Vector2(x+370,py-39),Color(.5,.5,.45),1.)
-    txt(l,py,row[0],24)
-    txt(l+46,py+29,row[1],18)
-    txt(x+156,py,row[2],20,gold)
-    i+=1
-   txt(l,y+251,"1 – 3    Comprar ou trocar                         E    Fechar",19)
-  else:
-   txt(l,y-161,"Vale do Rio Verde",42)
-   var rows=["W A S D    Caminhar      •      Shift    Correr      •      Ctrl    Agachar","Mouse    Olhar      •      Direito    Luneta      •      Esquerdo    Disparar","R    Recarregar      •      E    Loja ou coleta      •      M    Mapa      •      Tab    Mochila","Entre no rio para nadar. A arma é guardada automaticamente.","Home    Acampamento      •      F6    Qualidade      •      F11    Tela cheia"]
-   for i in rows.size():txt(l,y-84+i*52,rows[i],19)
-   txt(l,y+187,"Nível %d       %d XP       R$ %d" % [g.level(),g.xp,g.cash],21,gold)
-   txt(l,y+250,"Esc    Continuar                                              Q    Sair",21)
- else:
+ if g.mode!="":return
+ g.wildlife.hints(self)
+ if g.wildlife.danger>0:draw_rect(Rect2(Vector2.ZERO,v),Color(.74,.06,.02,g.wildlife.danger*.35))
+ if g.wildlife.health<100:txt(36,v.y-136,"Saúde  %d" % int(g.wildlife.health),17,gold)
+ if g.atlas.target!=Vector2.INF:
+  var d=g.atlas.target-g.atlas.pos()
+  var a=wrapf(Vector2.UP.rotated(-g.cam.rotation.y).angle_to(d),-PI,PI)
+  txt(x+clampf(rad_to_deg(a)*3.16,-195.,195.),84,"◆  %d m" % roundi(d.length()),17,gold,true)
+ if g.mode=="":
   if g.aim:
    var r=y*.86
    draw_arc(v*.5,r+v.length()*.5,0,TAU,180,Color(.005,.008,.007,.975),v.length(),true)
@@ -111,65 +83,3 @@ func loading_screen(v):
  txt(x+265,y+65,"%d%%" % g.percent,20,gold)
  draw_rect(Rect2(x-335,y+88,670,4),Color("475449"))
  draw_rect(Rect2(x-335,y+88,6.7*g.percent,4),gold)
-
-func cells(x,y,width,rows):
- var i=0
- for pair in rows:
-  var h=y+i*61
-  draw_rect(Rect2(x,h-32,width,1),Color(.86,.9,.79,.19))
-  txt(x,h+6,pair[0],19,Color("becabe"))
-  var t=pair[1]
-  var size2=21 if t.length()<28 else 17
-  var length=font.get_string_size(t,HORIZONTAL_ALIGNMENT_LEFT,-1,size2).x
-  txt(x+width-length,h+6,t,size2,pair[2] if pair.size()>2 else white)
-  i+=1
-
-func inspect(x,y):
- var g=game
- var bag=g.mode=="bag"
- var history=g.mode=="history"
- var l=x-635
- var r=x+73
- var top=y-366
- var rcd={} if bag else (g.journal[g.selected] if history else g.pending.record)
- draw_rect(get_viewport_rect(),Color(.01,.025,.02,.62))
- draw_rect(Rect2(l,top,1270,732),Color(.038,.076,.061,.96))
- draw_rect(Rect2(l,top,1270,4),gold)
- var title="Mochila" if bag else ("Histórico  /  %d de %d" % [g.selected+1,g.journal.size()] if history else "Coleta")
- txt(l+43,top+47,"VALE DO RIO VERDE     /     PARÁ",16,gold)
- txt(l+42,top+108,title,43)
- txt(x+192,top+82,"Nível %d     •     %d XP" % [g.level(),g.xp],21)
- txt(x+444,top+82,"R$ %d" % g.cash,25,gold)
- draw_rect(Rect2(l+43,y-223,605,452),Color("203229"))
- draw_circle(Vector2(l+345,y-2),192,Color(1,1,.9,.027))
- draw_arc(Vector2(l+345,y-2),192,0,TAU,150,Color(.89,.95,.82,.11),1.5,true)
- var rect=Rect2(l+48,y-210,595,404)
- draw_texture_rect(g.preview.get_texture(),rect,false)
- if bag:
-  txt(l+70,y-176,"RIFLE     /     .22 LR",17,gold)
-  txt(l+70,y+171,"Cabocla .22",33)
-  txt(l+70,y+206,"Guardada" if g.holstered else "Equipada",19,gold)
-  cells(r,y-178,510,[["Carregador","%d / 5" % g.ammo],["Reserva","%d munições" % g.reserve],["Vestuário","Camo da Mata" if g.equipped else "Jaqueta leve"],["Calçados","Botas de trilha" if g.quiet else "Botas comuns"],["Carga","%.2f kg" % g.weight()],["Coletas",str(g.journal.size()),gold],["Experiência","%d / 100 XP" % (g.xp%100)]])
-  txt(l+45,y+311,"1   %s      R   Recarregar      2   Botas      3   Jaqueta      H   Histórico      Tab   Voltar" % ("Equipar" if g.holstered else "Guardar"),20)
- else:
-  var p=g.display.to_global(rcd.point)
-  var pos=rect.position+g.viewer.unproject_position(p)/Vector2(g.preview.size)*rect.size
-  var facing=(g.display.basis*rcd.normal).z>0.
-  if g.anatomy:
-   var endpoint=g.display.to_global(rcd.point+rcd.direction*.5)
-   var end=rect.position+g.viewer.unproject_position(endpoint)/Vector2(g.preview.size)*rect.size
-   line(pos,end,Color("fff7cf"),2.3)
-   draw_circle(end,4,white)
-  if facing:
-   draw_arc(pos,12,0,TAU,50,gold,2.,true)
-   draw_circle(pos,3.5,gold)
-  txt(l+68,y-188,"TRAJETÓRIA SIMULADA" if g.anatomy else ("ENTRADA DO DISPARO" if facing else "FACE OPOSTA"),16,gold)
-  txt(l+68,y+173,rcd.species,34)
-  txt(l+68,y+207,"%s    •    %s    •    %d kg" % [rcd.sex,rcd.age,rcd.weight],19)
-  cells(r,y-178,510,[["Pelagem",rcd.fur],["Arma",rcd.weapon],["Distância","%.1f m" % rcd.distance],["Região",rcd.zone],["Órgãos",rcd.organs],["Valor","R$ %d" % rcd.value,gold],["Experiência","+ %d XP" % rcd.xp,gold]])
-  if history:txt(l+44,y+311,"A / D   Girar       X   Anatomia       ← / →   Registros       H   Mochila       Tab   Voltar",20)
-  else:
-   txt(l+45,y+311,"A / D   Girar       X   Anatomia       Esc   Voltar sem coletar",20)
-   draw_rect(Rect2(r+132,y+268,378,65),gold)
-   draw_string(font,Vector2(r+168,y+308),"E    Coletar     + R$ %d" % rcd.value,HORIZONTAL_ALIGNMENT_LEFT,-1,23,Color("182016"))
- if g.message_left>0:txt(x,y+410,g.message,19,gold,true)

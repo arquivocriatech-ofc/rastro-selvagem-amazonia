@@ -1,6 +1,6 @@
 # Créditos de Rastro Selvagem — Amazônia
 
-**Emanuel Leonardo Vale Silva** é o criador, desenvolvedor principal e responsável pela direção do [projeto original](https://github.com/arquivocriatech-ofc/rastro-selvagem-amazonia). O desenvolvimento contou com assistência do OpenAI Codex. As imagens da pasta Conceitos foram geradas com o ImageGen a partir da direção visual do projeto. A imagem de mapa também aparece no protótipo.
+**Emanuel Leonardo Vale Silva** é o criador, desenvolvedor principal e responsável pela direção do [projeto original](https://github.com/arquivocriatech-ofc/rastro-selvagem-amazonia). O desenvolvimento contou com assistência do OpenAI Codex. As imagens da pasta Conceitos foram geradas com o ImageGen a partir da direção visual do projeto. A tela inicial e as miniaturas de vestuário do tablet aproveitam essas artes. O mapa interativo é gerado a partir do terreno do jogo.
 
 ## Tecnologia e áudio
 
@@ -33,3 +33,9 @@ Recursos da [Poly Haven](https://polyhaven.com/license) disponibilizados sob [CC
 | [Wood Plank Wall](https://polyhaven.com/a/wood_plank_wall) | Dimitrios Savva |
 | [Wood Planks](https://polyhaven.com/a/wood_planks) | Amal Kumar |
 | [Worn Corrugated Iron](https://polyhaven.com/a/worn_corrugated_iron) | Jenelle van Heerden, Dimitrios Savva |
+| [Rainforest Trail](https://polyhaven.com/a/rainforest_trail) | Dimitrios Savva, Jarod Guest |
+
+## Fauna e interface
+
+- Modelos [Deer](https://mint.gg/free-3d-models/deer) e [American Alligator](https://mint.gg/free-3d-models/american-alligator) da Mint, sob CC0. Adaptados com animação procedural e materiais do jogo. Representam provisoriamente o veado-mateiro e o jacaré-açu. A malha do aligátor americano difere da espécie brasileira.
+- [Lucide](https://lucide.dev/license) e Feather. Os avisos de autoria e as licenças dos ícones estão em [Jogo/icons/LICENSE.txt](Jogo/icons/LICENSE.txt).
