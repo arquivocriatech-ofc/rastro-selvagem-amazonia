@@ -4,7 +4,7 @@
 
 Simulador de caça em primeira pessoa ambientado no Vale do Rio Verde, uma região fictícia do Pará inspirada na Amazônia brasileira. O jogo começa num acampamento à beira do rio. Na mata, os animais reagem ao movimento e ao barulho dos passos. A escolha das botas e da roupa muda a distância em que o jogador é percebido.
 
-**[Baixar o jogo para Windows 64 bits · v0.3.0](https://github.com/arquivocriatech-ofc/rastro-selvagem-amazonia/releases/download/v0.3.0/Rastro-Selvagem-Amazonia-v0.3.0-Windows-x64.zip)** · [Notas da versão](https://github.com/arquivocriatech-ofc/rastro-selvagem-amazonia/releases/tag/v0.3.0)
+**[Baixar o jogo para Windows 64 bits · v0.3.0](https://github.com/arquivocriatech-ofc/rastro-selvagem-amazonia/releases/download/v0.1.0-beta/Rastro-Selvagem-Amazonia-v0.3.0-Windows-x64.zip)** · [Notas da versão](https://github.com/arquivocriatech-ofc/rastro-selvagem-amazonia/releases/tag/v0.1.0-beta)
 
 ![Acampamento Central na versão 0.3](acampamento-03.png)
 
@@ -14,7 +14,7 @@ Simulador de caça em primeira pessoa ambientado no Vale do Rio Verde, uma regi�
 
 ## Como jogar
 
-1. [Baixe **Rastro-Selvagem-Amazonia-v0.3.0-Windows-x64.zip**](https://github.com/arquivocriatech-ofc/rastro-selvagem-amazonia/releases/download/v0.3.0/Rastro-Selvagem-Amazonia-v0.3.0-Windows-x64.zip). Na página da versão, ele fica em **Assets**. Os arquivos **Source code** são para desenvolvimento.
+1. [Baixe **Rastro-Selvagem-Amazonia-v0.3.0-Windows-x64.zip**](https://github.com/arquivocriatech-ofc/rastro-selvagem-amazonia/releases/download/v0.1.0-beta/Rastro-Selvagem-Amazonia-v0.3.0-Windows-x64.zip). Na página da versão, ele fica em **Assets**. Os arquivos **Source code** são para desenvolvimento.
 2. Clique com o botão direito no ZIP, escolha **Extrair Tudo…** e abra a pasta extraída.
 3. Dê dois cliques em **RastroSelvagem.exe**. Mantenha **RastroSelvagem.pck** ao lado dele. O jogo já inclui a Godot.
 
