@@ -1,6 +1,6 @@
 # Histórico de desenvolvimento
 
-## [0.3.0](https://github.com/arquivocriatech-ofc/rastro-selvagem-amazonia/releases/tag/v0.3.0) — Versão de testes para Windows x64
+## [0.3.0](https://github.com/arquivocriatech-ofc/rastro-selvagem-amazonia/releases/tag/v0.1.0-beta) — Versão de testes para Windows x64
 
 - Pacote portátil para jogar sem instalar o editor da Godot.
 
